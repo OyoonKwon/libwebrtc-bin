@@ -62,15 +62,17 @@ patch: common-patch
 	patch -p1 < $(PATCH_DIR)/disable_use_hermetic_xcode_on_linux.patch && \
 	patch -p1 < $(PATCH_DIR)/android_version.patch && \
 	patch -p1 < $(PATCH_DIR)/android_use_libunwind.patch && \
+	patch -p1 < $(PATCH_DIR)/android_min_sdk_21.patch && \
 	patch -p1 < $(PATCH_DIR)/linux_fix_enable_safe_libstdcxx.patch && \
 	$(SCRIPTS_DIR)/generate_android_version.sh $(SRC_DIR) $(WEBRTC_COMMIT) $(WEBRTC_SEMANTIC_VERSION)
 
 
 define build-android
+	@echo "=== STAGE: static $1"
 	cd $(SRC_DIR) && \
-	gn gen $(BUILD_DIR)/static/$1 --args='$(EXTRA_GN_ARGS) android_static_analysis="off" $(CC_WRAPPER) target_os="android" target_cpu="$2" $3' && \
-	ninja -C $(BUILD_DIR)/static/$1 && \
-	ninja -C $(BUILD_DIR)/static/$1 native_api
+	gn gen $(BUILD_DIR)/static/$1 --args='$(EXTRA_GN_ARGS) use_custom_libcxx=false android_ndk_api_level=21 treat_warnings_as_errors=false android_static_analysis="off" $(CC_WRAPPER) target_os="android" target_cpu="$2" $3' && \
+	ninja -k 0 -C $(BUILD_DIR)/static/$1 && \
+	ninja -k 0 -C $(BUILD_DIR)/static/$1 native_api
 
 	cd $(BUILD_DIR)/static/$1/obj && \
 	rm -f sdk/android/libjingle_peerconnection_so/jni_onload.o && \
@@ -79,18 +81,19 @@ endef
 
 .PHONY: build
 build: patch
+	mkdir -p $(BUILD_DIR)
+	$(call build-android,armeabi-v7a,arm,arm_version=7)
+	$(call build-android,arm64-v8a,arm64)
+	$(call build-android,x86_64,x64)
+
+	@echo "=== STAGE: aar"
 	cd $(SRC_DIR) && \
 	mkdir -p $(SRC_DIR)/out && \
-	mkdir -p $(BUILD_DIR) && \
 	vpython3 $(SRC_DIR)/tools_webrtc/android/build_aar.py \
 	  --build-dir $(SRC_DIR)/out \
 	  --output $(BUILD_DIR)/libwebrtc.aar \
 	  --arch armeabi-v7a arm64-v8a x86_64 \
 	  --extra-gn-args '$(EXTRA_GN_ARGS) $(CC_WRAPPER)'
-
-	$(call build-android,armeabi-v7a,arm,arm_version=7)
-	$(call build-android,arm64-v8a,arm64)
-	$(call build-android,x86_64,x64)
 
 	cd $(BUILD_DIR) && \
 	unzip -q libwebrtc.aar && \
