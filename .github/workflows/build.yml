@@ -35,13 +35,15 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -nE -A6 'error:|FAILED:|ERROR at|assertion failed|Assertion failed' build.log | head -200 > errors.txt || true
-          [ -s errors.txt ] || tail -60 build.log > errors.txt
-          split -l 20 errors.txt chunk_
-          for f in chunk_*; do
-            msg=$(sed -e 's/%/%25/g' "$f" | awk 'BEGIN{ORS="%0A"} {print}')
-            echo "::error title=$f::$msg"
-          done
+          # annotation 은 개당 4096자에서 잘리므로 긴 컴파일 명령줄은 빼고 error 줄만 모은다
+          grep -E '^=== STAGE' build.log > stages.txt || true
+          grep -E 'error:|Assertion failed|ERROR at' build.log | grep -v 'clang++' | cut -c1-300 | sort | uniq -c | sort -rn | head -120 > errors.txt || true
+          grep -E '^FAILED: ' build.log | cut -c1-200 > failed.txt || true
+          echo "::error title=stages::$(cat stages.txt | awk 'BEGIN{ORS="%0A"} {print}') failed_targets=$(wc -l < failed.txt)"
+          split -l 12 errors.txt err_
+          for f in err_*; do echo "::error title=$f::$(sed -e 's/%/%25/g' "$f" | awk 'BEGIN{ORS="%0A"} {print}')"; done
+          head -96 failed.txt | split -l 12 - fail_
+          for f in fail_*; do echo "::warning title=$f::$(sed -e 's/%/%25/g' "$f" | awk 'BEGIN{ORS="%0A"} {print}')"; done
       - name: Upload artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
