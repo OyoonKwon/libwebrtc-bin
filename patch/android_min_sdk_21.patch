@@ -1,0 +1,11 @@
+--- a/build/config/android/config.gni	2026-11-30 14:43:55
++++ b/build/config/android/config.gni	2026-11-30 14:43:55
+@@ -131,7 +131,7 @@
+   }
+ 
+   # Our build system no longer supports legacy multidex.
+-  min_supported_sdk_version = 23
++  min_supported_sdk_version = 21
+ 
+   # ASAN requires O MR1.
+   # https://github.com/google/sanitizers/wiki/AddressSanitizerOnAndroid/01f8df1ac1a447a8475cdfcb03e8b13140042dbd#running-with-wrapsh-recommended

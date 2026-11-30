@@ -35,7 +35,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -nE 'error:|FAILED:|ERROR at|assertion failed|Assertion failed' build.log | head -120 > errors.txt || true
+          grep -nE -A6 'error:|FAILED:|ERROR at|assertion failed|Assertion failed' build.log | head -200 > errors.txt || true
           [ -s errors.txt ] || tail -60 build.log > errors.txt
           split -l 20 errors.txt chunk_
           for f in chunk_*; do
