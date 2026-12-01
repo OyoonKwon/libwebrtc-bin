@@ -73,6 +73,17 @@ jobs:
             comm -23 u.txt d.txt | comm -23 - api21.txt | comm -23 - ndk.txt | grep -vE '^(Java_|JNI_)' > missing.txt || true
             echo "::notice title=api21-missing ($(wc -l < missing.txt))::$(head -60 missing.txt | awk 'BEGIN{ORS="%0A"} {print}')"
           fi
+          # M151+ jni_zero: jar 에 FooJni·J.N 이 있는지, J.N 네이티브 이름이 정적 라이브러리 진입점과 맞는지
+          J=webrtc_build/libwebrtc.jar
+          if [ -f "$J" ]; then
+            JAVAP=javap; [ -n "$JAVA_HOME_17_X64" ] && JAVAP=$JAVA_HOME_17_X64/bin/javap
+            jni=$(unzip -Z1 "$J" | grep -c 'Jni\.class$'); jn=$(unzip -Z1 "$J" | grep -c '^J/N\.class$')
+            $JAVAP -p -cp "$J" J.N 2>/dev/null | grep ' native ' | sed -E 's/.* ([A-Za-z0-9_$]+)\(.*/\1/' | sort -u > jn.txt
+            $NM --defined-only --extern-only webrtc_build/static/arm64-v8a/libwebrtc.a 2>/dev/null | awk '$2=="T"{print $3}' | grep '^Java_J_N_' | sed -e 's/^Java_J_N_//' -e 's/_1/_/g' | sort -u > so.txt
+            echo "::notice title=jni::jar Jni.class=$jni J/N.class=$jn J.N natives=$(wc -l < jn.txt) static Java_J_N=$(wc -l < so.txt) jar_only=$(comm -23 jn.txt so.txt | wc -l) static_only=$(comm -13 jn.txt so.txt | wc -l)%0A$(comm -23 jn.txt so.txt | head -15 | awk 'BEGIN{ORS="%0A"} {print}')"
+          else
+            echo "::notice title=jni::libwebrtc.jar 없음"
+          fi
       - name: Upload artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

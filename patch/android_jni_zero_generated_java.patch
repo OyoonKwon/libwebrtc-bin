@@ -1,0 +1,119 @@
+diff -ruN a/sdk/android/BUILD.gn b/sdk/android/BUILD.gn
+--- a/sdk/android/BUILD.gn	2026-12-01 13:34:59
++++ b/sdk/android/BUILD.gn	2026-12-01 13:34:59
+@@ -27,6 +27,68 @@
+   # Aggregate targets #
+   #####################
+ 
++  # RemoteMeeting: M151+ jni_zero 는 FooJni.class·J.N 을 앱 빌드에서 생성하므로 dist_jar 에 함께 넣는다
++  # (shiguredo-webrtc-build android_jni_zero_generated_java.patch 를 M153 원본 대상 목록에 맞춤)
++  _libwebrtc_java_deps = [
++    ":audio_api_java",
++    ":base_java",
++    ":builtin_audio_codecs_java",
++    ":camera_java",
++    ":default_video_codec_factory_java",
++    ":environment_java",
++    ":filevideo_java",
++    ":hwcodecs_java",
++    ":java_audio_device_module_java",
++    ":libaom_av1_encoder_java",
++    ":libjingle_peerconnection_java",
++    ":libjingle_peerconnection_metrics_default_java",
++    ":libvpx_vp8_java",
++    ":libvpx_vp9_java",
++    ":logging_java",
++    ":peerconnection_java",
++    ":screencapturer_java",
++    ":surfaceviewrenderer_java",
++    ":swcodecs_java",
++    ":video_api_java",
++    ":video_java",
++    "../../rtc_base:base_java",
++    "../../third_party/jni_zero:jni_zero_java",
++  ]
++
++  _libwebrtc_generated_jni_java_deps = [
++    ":generated_audio_device_module_base_jni_java",
++    ":generated_base_jni_java",
++    ":generated_builtin_audio_codecs_jni_java",
++    ":generated_dav1d_jni_java",
++    ":generated_environment_jni_java",
++    ":generated_java_audio_device_module_native_jni_java",
++    ":generated_java_audio_jni_java",
++    ":generated_libaom_av1_encoder_jni_java",
++    ":generated_libvpx_vp8_jni_java",
++    ":generated_libvpx_vp9_jni_java",
++    ":generated_logging_jni_java",
++    ":generated_metrics_jni_java",
++    ":generated_native_api_jni_java",
++    ":generated_peerconnection_jni_java",
++    ":generated_rtcerror_jni_java",
++    ":generated_swcodecs_jni_java",
++    ":generated_video_egl_jni_java",
++    ":generated_video_jni_java",
++    "../../rtc_base:base_java_jni_java",
++  ]
++
++  generate_final_jni("libwebrtc_jni_registration") {
++    add_stubs_for_missing_jni = true
++    java_targets = _libwebrtc_java_deps
++    native_deps = [ ":libjingle_peerconnection_so" ]
++    remove_uncalled_jni = true
++  }
++
++  java_library("libwebrtc_jni_registration_java") {
++    srcjar_deps = [ ":libwebrtc_jni_registration" ]
++    supports_android = true
++  }
++
+   dist_jar("libwebrtc") {
+     _target_dir_name = get_label_info(":$target_name", "dir")
+     output = "${root_out_dir}/lib.java${_target_dir_name}/${target_name}.jar"
+@@ -34,30 +96,11 @@
+     use_unprocessed_jars = true
+     requires_android = true
+ 
+-    deps = [
+-      ":audio_api_java",
+-      ":base_java",
+-      ":builtin_audio_codecs_java",
+-      ":camera_java",
+-      ":default_video_codec_factory_java",
+-      ":environment_java",
+-      ":filevideo_java",
+-      ":hwcodecs_java",
+-      ":java_audio_device_module_java",
+-      ":libaom_av1_encoder_java",
+-      ":libjingle_peerconnection_java",
+-      ":libjingle_peerconnection_metrics_default_java",
+-      ":libvpx_vp8_java",
+-      ":libvpx_vp9_java",
+-      ":logging_java",
+-      ":peerconnection_java",
+-      ":screencapturer_java",
+-      ":surfaceviewrenderer_java",
+-      ":swcodecs_java",
+-      ":video_api_java",
+-      ":video_java",
+-      "../../rtc_base:base_java",
+-      "../../third_party/jni_zero:jni_zero_java",
++    deps = _libwebrtc_java_deps
++    deps += _libwebrtc_generated_jni_java_deps
++    deps += [
++      ":libwebrtc_jni_registration_java",
++      "../../third_party/jni_zero:generate_jni_java",
+     ]
+   }
+ 
+diff -ruN a/third_party/jni_zero/BUILD.gn b/third_party/jni_zero/BUILD.gn
+--- a/third_party/jni_zero/BUILD.gn	2026-12-01 13:34:59
++++ b/third_party/jni_zero/BUILD.gn	2026-12-01 13:34:59
+@@ -16,6 +16,7 @@
+   visibility = [
+     ":*",
+     "//components/cronet/android/*",
++    "//sdk/android:*",
+   ]
+ }
+ 
