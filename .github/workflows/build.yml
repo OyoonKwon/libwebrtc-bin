@@ -80,6 +80,9 @@ jobs:
             jni=$(unzip -Z1 "$J" | grep -c 'Jni\.class$'); jn=$(unzip -Z1 "$J" | grep -c '^J/N\.class$')
             $JAVAP -p -cp "$J" J.N 2>/dev/null | grep ' native ' | sed -E 's/.* ([A-Za-z0-9_$]+)\(.*/\1/' | sort -u > jn.txt
             $NM --defined-only --extern-only webrtc_build/static/arm64-v8a/libwebrtc.a 2>/dev/null | awk '$2=="T"{print $3}' | grep '^Java_J_N_' | sed -e 's/^Java_J_N_//' -e 's/_1/_/g' | sort -u > so.txt
+            # 앱 툴체인(JDK 17 javac·AGP 8.9 D8)이 읽을 수 있게 class major 61(Java 17) 이하인지 본다
+            mkdir -p cls && (cd cls && unzip -q -o "../$J")
+            echo "::notice title=classver::$(find cls -name '*.class' -exec sh -c 'od -An -j6 -N2 -tx1 "$1" | tr -d " "' _ {} \; | sort | uniq -c | awk 'BEGIN{ORS="%0A"} {print}')"
             echo "::notice title=jni::jar Jni.class=$jni J/N.class=$jn J.N natives=$(wc -l < jn.txt) static Java_J_N=$(wc -l < so.txt) jar_only=$(comm -23 jn.txt so.txt | wc -l) static_only=$(comm -13 jn.txt so.txt | wc -l)%0A$(comm -23 jn.txt so.txt | head -15 | awk 'BEGIN{ORS="%0A"} {print}')"
           else
             echo "::notice title=jni::libwebrtc.jar 없음"
