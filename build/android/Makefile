@@ -72,7 +72,7 @@ patch: common-patch
 define build-android
 	@echo "=== STAGE: static $1"
 	cd $(SRC_DIR) && \
-	gn gen $(BUILD_DIR)/static/$1 --args='$(EXTRA_GN_ARGS) use_custom_libcxx=false android_ndk_api_level=21 treat_warnings_as_errors=false android_static_analysis="off" $(CC_WRAPPER) target_os="android" target_cpu="$2" $3' && \
+	gn gen $(BUILD_DIR)/static/$1 --args='$(EXTRA_GN_ARGS) use_custom_libcxx=false rtc_rust=false android_ndk_api_level=21 treat_warnings_as_errors=false android_static_analysis="off" $(CC_WRAPPER) target_os="android" target_cpu="$2" $3' && \
 	ninja -k 0 -C $(BUILD_DIR)/static/$1 && \
 	ninja -k 0 -C $(BUILD_DIR)/static/$1 native_api
 
